@@ -1,6 +1,7 @@
 import { receiptNotificationPaths } from "./receiptNavigation.js";
 
 export const NOTIFICATION_CATEGORIES = Object.freeze([
+  { id: "updates", label: "System updates", description: "New features and improvements to Bickers." },
   { id: "bookings", label: "Bookings & crew", description: "Assignments and material booking changes." },
   { id: "comments", label: "Comments & mentions", description: "Replies and messages that involve you." },
   { id: "hr", label: "HR & timesheets", description: "Approvals, reminders and payroll-related actions." },
@@ -14,6 +15,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES = Object.freeze(
 );
 
 const TYPE_CATEGORY_RULES = [
+  [/^system_update$/, "updates"],
   [/comment|mention|reply|message|discussion/, "comments"],
   [/holiday|timesheet|payroll|leave|absence/, "hr"],
   [/quote|invoice|payment|finance|receipt|email-delivery/, "finance"],
@@ -88,6 +90,7 @@ export function normalizeNotification(id, value = {}) {
 
   return {
     id: clean(id || value.notificationId),
+    releaseId: clean(data.releaseId),
     type,
     category,
     severity: SEVERITIES.has(severityValue) ? severityValue : "info",

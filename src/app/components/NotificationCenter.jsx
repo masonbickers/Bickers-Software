@@ -1,5 +1,6 @@
 "use client";
 
+import { mergeReleaseNotification, OPEN_RELEASE_UPDATE_EVENT, RELEASE_UPDATES } from "@/app/utils/releaseUpdates";
 import styles from "./NotificationCenter.module.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
@@ -55,7 +56,14 @@ function exactTime(value) {
   }).format(new Date(time));
 }
 
-export default function NotificationCenter({ user, variant = "desktop" }) {
+function subscribeToUserNotifications(uid, onRows, onError) {
+  const notificationQuery = query(collection(db, "employeeNotifications"), where("uid", "==", uid), limit(100));
+  return onSnapshot(notificationQuery, (snapshot) => {
+    onRows(snapshot.docs.map((item) => normalizeNotification(item.id, item.data() || {})));
+  }, onError);
+}
+
+export default function NotificationCenter({ user, variant = "desktop", subscribe = subscribeToUserNotifications }) {
   const router = useRouter();
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
@@ -64,6 +72,7 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
   const [view, setView] = useState("all");
   const [showPreferences, setShowPreferences] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [releaseNotification, setReleaseNotification] = useState(null);
   const [preferences, setPreferences] = useState(DEFAULT_NOTIFICATION_PREFERENCES);
   const [draftPreferences, setDraftPreferences] = useState(DEFAULT_NOTIFICATION_PREFERENCES);
   const [loading, setLoading] = useState(true);
@@ -86,15 +95,10 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
     }
     setLoading(true);
     setError("");
-    const notificationQuery = query(
-      collection(db, "employeeNotifications"),
-      where("uid", "==", user.uid),
-      limit(100)
-    );
-    return onSnapshot(
-      notificationQuery,
-      (snapshot) => {
-        setNotifications(snapshot.docs.map((item) => normalizeNotification(item.id, item.data() || {})));
+    return subscribe(
+      user.uid,
+      (rows) => {
+        setNotifications(rows);
         setLoading(false);
       },
       (snapshotError) => {
@@ -103,9 +107,10 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
         setLoading(false);
       }
     );
-  }, [user?.uid, viewportActive]);
+  }, [user?.uid, viewportActive, subscribe]);
 
   useEffect(() => {
+    setReleaseNotification(null);
     if (!viewportActive || !user?.getIdToken) return undefined;
     let cancelled = false;
     user.getIdToken().then((token) => fetch("/api/notifications", {
@@ -115,6 +120,7 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || "Could not load preferences.");
       if (cancelled) return;
+      if (data.releaseNotification) setReleaseNotification(normalizeNotification(data.releaseNotification.id, data.releaseNotification));
       const next = normalizeNotificationPreferences(data.preferences);
       setPreferences(next);
       setDraftPreferences(next);
@@ -124,13 +130,14 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
     return () => { cancelled = true; };
   }, [user, viewportActive]);
 
+  const inboxNotifications = useMemo(() => mergeReleaseNotification(notifications, releaseNotification), [notifications, releaseNotification]);
   const displayedNotifications = useMemo(
-    () => visibleNotifications(notifications, preferences),
-    [notifications, preferences]
+    () => visibleNotifications(inboxNotifications, preferences),
+    [inboxNotifications, preferences]
   );
   const unreadCount = useMemo(
-    () => unreadNotificationCount(notifications, preferences),
-    [notifications, preferences]
+    () => unreadNotificationCount(inboxNotifications, preferences),
+    [inboxNotifications, preferences]
   );
   const filteredNotifications = view === "unread"
     ? displayedNotifications.filter((notification) => !notification.readAt)
@@ -154,10 +161,12 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
   const updateReadState = async (ids, read) => {
     if (!ids.length || !user?.getIdToken) return;
     const previous = notifications;
+    const previousRelease = releaseNotification;
     const readAt = read ? new Date().toISOString() : "";
     setNotifications((current) => current.map((notification) =>
       ids.includes(notification.id) ? { ...notification, readAt } : notification
     ));
+    setReleaseNotification((current) => current && ids.includes(current.id) ? { ...current, readAt } : current);
     try {
       const token = await user.getIdToken();
       const response = await fetch("/api/notifications", {
@@ -170,6 +179,7 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
       setError("");
     } catch (updateError) {
       setNotifications(previous);
+      setReleaseNotification(previousRelease);
       setError(updateError?.message || "Could not update notifications.");
     }
   };
@@ -201,7 +211,11 @@ export default function NotificationCenter({ user, variant = "desktop" }) {
   const openNotification = async (notification) => {
     if (!notification.readAt) await updateReadState([notification.id], true);
     setOpen(false);
-    router.push(notification.href);
+    if (notification.type === "system_update" && RELEASE_UPDATES.some((item) => item.id === notification.releaseId)) {
+      window.dispatchEvent(new CustomEvent(OPEN_RELEASE_UPDATE_EVENT, { detail: { releaseId: notification.releaseId } }));
+    } else {
+      router.push(notification.href);
+    }
   };
 
   if (!viewportActive) return null;

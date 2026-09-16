@@ -2,18 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
+import { CURRENT_RELEASE_UPDATE, RELEASE_UPDATES, OPEN_RELEASE_UPDATE_EVENT } from "@/app/utils/releaseUpdates";
 import styles from "./ReleaseUpdateNotice.module.css";
 
-export const RELEASE_UPDATE_NOTICE_ID = "2026-09-16-operations-update";
+export const RELEASE_UPDATE_NOTICE_ID = CURRENT_RELEASE_UPDATE.id;
 
 export default function ReleaseUpdateNotice({ userKey = "signed-in" }) {
   const [visible, setVisible] = useState(false);
+  const [release, setRelease] = useState(CURRENT_RELEASE_UPDATE);
   const storageKey = useMemo(
     () => `bickers:release-update:${RELEASE_UPDATE_NOTICE_ID}:${String(userKey || "signed-in")}`,
     [userKey]
   );
 
   useEffect(() => {
+    setRelease(CURRENT_RELEASE_UPDATE);
     try {
       setVisible(window.localStorage.getItem(storageKey) !== "dismissed");
     } catch {
@@ -21,10 +24,19 @@ export default function ReleaseUpdateNotice({ userKey = "signed-in" }) {
     }
   }, [storageKey]);
 
+  useEffect(() => {
+    const reopen = (event) => {
+      const selected = RELEASE_UPDATES.find((item) => item.id === event.detail?.releaseId);
+      if (selected) { setRelease(selected); setVisible(true); }
+    };
+    window.addEventListener(OPEN_RELEASE_UPDATE_EVENT, reopen);
+    return () => window.removeEventListener(OPEN_RELEASE_UPDATE_EVENT, reopen);
+  }, []);
+
   const dismiss = () => {
     setVisible(false);
     try {
-      window.localStorage.setItem(storageKey, "dismissed");
+      window.localStorage.setItem(`bickers:release-update:${release.id}:${String(userKey || "signed-in")}`, "dismissed");
     } catch {
       // The notice remains dismissible for this session when storage is unavailable.
     }
@@ -41,12 +53,10 @@ export default function ReleaseUpdateNotice({ userKey = "signed-in" }) {
         <span className={styles.icon} aria-hidden="true"><CheckCircle2 size={22} /></span>
         <div className={styles.content}>
           <span className={styles.kicker}>System update</span>
-          <h2 id="release-update-title">Latest Bickers updates</h2>
-          <p>
-            We’ve updated the <strong>booking diary, job progress and maintenance reminders</strong> to make day-to-day work easier to follow.
-          </p>
-          <p>Use the <strong>notification bell</strong> to catch up on updates. If something isn’t working, use <strong>Report issue</strong> to mark the problem and send us the details.</p>
-          <p className={styles.small}>You can still use <strong>Record completed inspections</strong> to upload certificates and add paperwork to an existing inspection without creating a duplicate.</p>
+          <h2 id="release-update-title">{release.title}</h2>
+          {release.paragraphs.map((paragraph, index) => (
+            <p key={paragraph} className={index === release.paragraphs.length - 1 ? styles.small : undefined}>{paragraph}</p>
+          ))}
           <button type="button" className={styles.confirm} onClick={dismiss}>Got it</button>
         </div>
       </section>

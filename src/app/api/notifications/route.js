@@ -1,3 +1,4 @@
+import { ensureReleaseNotification } from "@/app/api/_releaseNotification";
 import {
   adminCommitDocumentPatches,
   adminListDocuments,
@@ -158,6 +159,7 @@ export async function GET(request) {
     if (active.error) return active.error;
     return Response.json({
       preferences: normalizeNotificationPreferences(active.userData?.notificationPreferences),
+      releaseNotification: await ensureReleaseNotification(active.verifiedUser.uid),
     });
   } catch (error) {
     console.error("Notification preferences load failed:", error);
