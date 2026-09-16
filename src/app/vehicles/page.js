@@ -20,7 +20,7 @@ import {
   tenantPayload,
 } from "@/app/utils/firestoreAccess";
 import { normalizeVehicleRecord } from "@/app/utils/vehicleCompat";
-import { isVehicleOutOfUse } from "@/app/utils/maintenanceSchema";
+import { isVehicleOutOfUse, normalizeVehicleOperatingStatus } from "@/app/utils/maintenanceSchema";
 import {
   countUniqueVehiclesByDeadlineState,
   getRegisterAdditionalMaintenanceDate,
@@ -286,6 +286,7 @@ export default function VehicleMaintenancePage() {
   const [search, setSearch] = useSessionState("vehicles:search", "");
   const [sort, setSort] = useSessionState("vehicles:sort", "none"); // none | service | mot | mileage | az
   const [categoryFilter, setCategoryFilter] = useSessionState("vehicles:categoryFilter", "All");
+  const [showArchive, setShowArchive] = useState(false);
   const [savingKey, setSavingKey] = useState(null);
   const [importing, setImporting] = useState(false);
   const [syncingMotHistory, setSyncingMotHistory] = useState(false);
@@ -598,7 +599,9 @@ export default function VehicleMaintenancePage() {
 
   // Filter + sort
   const filteredVehicles = useMemo(() => {
-    let list = [...vehicles];
+    let list = vehicles.filter((vehicle) =>
+      (normalizeVehicleOperatingStatus(vehicle) === "Archive") === showArchive
+    );
 
     // search
     const q = norm(search);
@@ -645,7 +648,7 @@ export default function VehicleMaintenancePage() {
     }
 
     return list;
-  }, [vehicles, search, categoryFilter, sort]);
+  }, [vehicles, search, categoryFilter, sort, showArchive]);
 
   // Group by category
   const groupedByCategory = useMemo(() => {
@@ -786,7 +789,7 @@ export default function VehicleMaintenancePage() {
         {/* Header */}
         <div className={layoutStyles.extracted1}>
           <div>
-            <h1 style={h1}>Vehicle Maintenance Overview</h1>
+            <h1 style={h1}>{showArchive ? "Archived Vehicles" : "Vehicle Maintenance Overview"}</h1>
             <button
               type="button"
               onClick={() => router.push("/mot-history-sync")}
@@ -810,6 +813,15 @@ export default function VehicleMaintenancePage() {
           </div>
 
           <div className={layoutStyles.extracted2}>
+            <button
+              type="button"
+              className="vehicles-action"
+              onClick={() => setShowArchive((previous) => !previous)}
+              style={btn("ghost")}
+              aria-pressed={showArchive}
+            >
+              {showArchive ? "Show current vehicles" : "Show archive"}
+            </button>
             <button type="button" className="vehicles-action" onClick={() => router.push("/vehicle-home")} style={btn("ghost")}>
               <ArrowLeft size={15} />
               Back
@@ -1181,6 +1193,9 @@ export default function VehicleMaintenancePage() {
                             <td style={regCell}>{reg}</td>
                             <td style={vehicleNameCell}>
                               {v.name || "-"}
+                              {normalizeVehicleOperatingStatus(v) === "Archive" ? (
+                                <span style={{ marginLeft: 6, color: UI.muted, fontWeight: 900 }}>Archived</span>
+                              ) : null}
                               {outOfUse ? (
                                 <span style={{ marginLeft: 6, color: UI.muted, fontWeight: 900 }}>
                                   VOR

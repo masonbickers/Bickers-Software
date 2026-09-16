@@ -1,4 +1,15 @@
 import test from "node:test";
+
+test("third pencil sits below first and second pencil without stacking or bypassing maintenance", () => {
+  for (const higher of ["Confirmed", "First Pencil", "Second Pencil"]) {
+    assert.equal(existingVehicleStatusesConflictWithRequested([higher], "Third Pencil"), false);
+    assert.equal(existingVehicleStatusesConflictWithRequested(["Third Pencil"], higher), false);
+  }
+  assert.equal(existingVehicleStatusesConflictWithRequested(["Third Pencil"], "Third Pencil"), true);
+  assert.equal(existingVehicleStatusesConflictWithRequested(["Maintenance"], "Third Pencil"), true);
+  assert.equal(existingVehicleStatusesConflictWithRequested(["Third Pencil"], "Maintenance"), true);
+  assert.deepEqual(blockingStatusesForPriorityEdit(["Second Pencil", "Third Pencil", "Maintenance"], true), ["Maintenance"]);
+});
 import assert from "node:assert/strict";
 
 import {

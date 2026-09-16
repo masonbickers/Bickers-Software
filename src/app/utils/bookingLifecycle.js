@@ -10,6 +10,7 @@ const STATUS_ALIASES = {
   inquiry: "Enquiry",
   "first pencil": "First Pencil",
   "second pencil": "Second Pencil",
+  "third pencil": "Third Pencil",
   "ready to invoice": "Ready to Invoice",
   ready_to_invoice: "Ready to Invoice",
   "ready-to-invoice": "Ready to Invoice",
@@ -24,6 +25,7 @@ const LIFECYCLE_FIELD_BY_STATUS = {
   Enquiry: "enquiryAt",
   "First Pencil": "firstPencilAt",
   "Second Pencil": "secondPencilAt",
+  "Third Pencil": "thirdPencilAt",
   Confirmed: "confirmedAt",
   Complete: "completedAt",
   "Ready to Invoice": "readyToInvoiceAt",
@@ -50,7 +52,7 @@ const TERMINAL_STATUSES = new Set([
 
 const WON_STATUSES = new Set(["Complete", "Ready to Invoice", "Invoiced", "Paid"]);
 const LOST_STATUSES = new Set(["Cancelled", "DNH", "Deleted", "Lost", "Postponed"]);
-const TENTATIVE_STATUSES = new Set(["Enquiry", "First Pencil", "Second Pencil"]);
+const TENTATIVE_STATUSES = new Set(["Enquiry", "First Pencil", "Second Pencil", "Third Pencil"]);
 
 function toSafeDate(raw) {
   if (!raw) return null;

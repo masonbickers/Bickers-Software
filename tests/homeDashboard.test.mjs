@@ -14,6 +14,18 @@ import {
 
 const now = new Date("2026-07-15T09:00:00.000Z");
 
+test("third pencil is counted and shows higher-priority second-pencil holds", () => {
+  const events = [
+    { id: "second", status: "Second Pencil", start: now, vehicles: ["vehicle-1"] },
+    { id: "third", status: "Third Pencil", start: now, vehicles: ["vehicle-1"] },
+  ];
+  assert.equal(buildWindowCounts(events, now, 7)["third pencil"], 1);
+  const conflicts = buildSchedulingConflicts(events);
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0].second.id, "third");
+  assert.equal(conflicts[0].firm.id, "second");
+});
+
 test("window counts include boundaries and retain unknown statuses in total", () => {
   const events = [
     { start: now, status: "confirmed" },
@@ -22,7 +34,7 @@ test("window counts include boundaries and retain unknown statuses in total", ()
     { start: "2026-07-22T09:00:01.000Z", status: "confirmed" },
     { start: null, status: "confirmed" },
   ];
-  assert.deepEqual(buildWindowCounts(events, now, 7), { total: 3, enquiry: 0, "first pencil": 1, "second pencil": 0, confirmed: 1 });
+  assert.deepEqual(buildWindowCounts(events, now, 7), { total: 3, enquiry: 0, "first pencil": 1, "second pencil": 0, "third pencil": 0, confirmed: 1 });
 });
 
 test("follow-ups are bounded, filtered, and ordered", () => {

@@ -11,6 +11,11 @@ import {
 } from "../../../admin/_lib.js";
 import { createInvoiceDeliveryState } from "../../../../utils/invoiceLifecycle.js";
 import { sendServerEmail } from "../../../../utils/serverEmailTransport.js";
+import {
+  createUserNotifications,
+  listNotificationUsers,
+} from "@/app/api/_notificationDelivery";
+import { hasFinanceAccess } from "@/app/utils/financeAccess";
 
 export const runtime = "nodejs";
 
@@ -255,6 +260,24 @@ export async function POST(req, context) {
           },
           { preconditionUpdateTime: sendingSnapshot.updateTime }
         );
+        const companyId = text(sendingSnapshot.data.companyId);
+        const financeUsers = (await listNotificationUsers(companyId)).filter(hasFinanceAccess);
+        await createUserNotifications({
+          users: financeUsers,
+          companyId,
+          excludeUid: actor.uid,
+          category: "finance",
+          severity: "critical",
+          type: "invoice-email-delivery-failed",
+          title: `Invoice ${text(sendingSnapshot.data.invoiceNumber || sendingSnapshot.data.issuedSnapshot?.invoiceNumber || invoiceId)} email failed`,
+          body: failed.error.message,
+          actorName: actor.email || "Bickers System",
+          actorUid: actor.uid,
+          webPath: `/invoice/${encodeURIComponent(invoiceId)}`,
+          data: { invoiceId, recipient, errorCode: failed.error.code },
+          dedupeKey: `${invoiceId}_${failed.attemptCount}_${failedAt}`,
+          createdAt: failedAt,
+        });
       } catch (writeError) {
         console.error("[invoice delivery failure audit]", writeError);
       }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { normalizeVehicleOperatingStatus, syncVehicleOperatingStatus } from "../src/app/utils/maintenanceSchema.js";
 
 import {
   buildVehicleEditorUpdatePatch,
@@ -9,6 +10,25 @@ import {
   restoreProtectedVehicleFields,
   VEHICLE_EDITOR_PROTECTED_MAINTENANCE_FIELDS,
 } from "../src/app/utils/vehicleEditorSave.js";
+
+test("archiving and restoring a vehicle persist status without changing its history", () => {
+  for (const previousStatus of ["Active", "VOR"]) {
+    const baseline = syncVehicleOperatingStatus({
+      id: "vehicle-archive", name: "Audi A3", registration: "GJ14 OFN",
+      serviceHistory: [{ completedDate: "2026-03-21" }],
+      vorHistory: [{ id: "historic-vor", status: "closed" }],
+    }, previousStatus);
+    const archived = syncVehicleOperatingStatus(baseline, "Archive");
+    const patch = buildVehicleEditorUpdatePatch(archived, baseline);
+    assert.deepEqual(patch, { operationalStatus: "Archive", fleetStatus: "Archive", vehicleStatus: "Archive" });
+    const persisted = { ...baseline, ...patch };
+    assert.equal(normalizeVehicleOperatingStatus(persisted), "Archive");
+    assert.deepEqual(persisted.serviceHistory, baseline.serviceHistory);
+    assert.deepEqual(persisted.vorHistory, baseline.vorHistory);
+    const restored = syncVehicleOperatingStatus(persisted, previousStatus);
+    assert.equal(normalizeVehicleOperatingStatus({ ...persisted, ...buildVehicleEditorUpdatePatch(restored, persisted) }), previousStatus);
+  }
+});
 
 test("vehicle editor saves ordinary changes without protected maintenance evidence", () => {
   const baseline = {

@@ -11,6 +11,7 @@ import { Wrench } from "lucide-react";
 
 import styles from "./MaintenanceCalendarPanel.styles.module.css";
 import { localizer } from "../utils/localizer";
+import { MAINTENANCE_CALENDAR_COLOURS, getMaintenanceCalendarColours } from "../utils/maintenanceCalendarColours";
 import {
   buildMaintenanceBookingDraftFromDueEvent,
   buildMaintenanceCalendarEvents,
@@ -122,40 +123,8 @@ const formatRange = (values) => {
   return dates.length === 1 ? format(dates[0]) : `${format(dates[0])} - ${format(dates.at(-1))}`;
 };
 
-const dueTone = (dueDate) => {
-  const due = startOfLocalDay(dueDate);
-  const today = startOfLocalDay(new Date());
-  if (!due || !today) return "soft";
-  const days = diffDays(today, due);
-  return days < 0 ? "overdue" : days <= 21 ? "soon" : "ok";
-};
-
 export function maintenanceEventPropGetter(event) {
-  const kind = event?.kind || "MAINTENANCE";
-  const bookingStatus = String(event?.bookingStatus || "").trim().toLowerCase();
-  const workflowStatus = String(event?.workflowStatus || "").trim().toLowerCase();
-  const booking = ["MOT_BOOKING", "SERVICE_BOOKING", "INSPECTION_BOOKING", "MAINTENANCE_APPOINTMENT", "MAINTENANCE_BOOKING"].includes(kind);
-  const due = ["MOT", "SERVICE", "INSPECTION", "BRAKE_TEST", "PMI"].includes(kind);
-  const completed = [bookingStatus, workflowStatus].some((status) => ["completed", "complete"].includes(status));
-  const outsideWeek = booking && isMaintenanceMoveOutsideDueWeek(event, event?.start);
-  let [background, border, color] = ["#c4d6e4", "#95b3ca", "#172a3d"];
-  const tones = {
-    MOT: ["#fff7ed", "#f59e0b", "#713f12"],
-    MOT_BOOKING: ["#dbeafe", "#2563eb", "#102a56"],
-    SERVICE: ["#ecfdf5", "#10b981", "#064e3b"],
-    SERVICE_BOOKING: ["#dbeafe", "#2563eb", "#102a56"],
-    INSPECTION: ["#f5f3ff", "#8b5cf6", "#3b0764"],
-    INSPECTION_BOOKING: ["#f0fdfa", "#14b8a6", "#134e4a"],
-    MAINTENANCE_APPOINTMENT: ["#f0fdfa", "#14b8a6", "#134e4a"],
-    MAINTENANCE_BOOKING: ["#ccfbf1", "#0d9488", "#134e4a"],
-    MAINTENANCE: ["#e2e8f0", "#64748b", "#1e293b"],
-  };
-  if (tones[kind]) [background, border, color] = tones[kind];
-  const tone = event?.dueDate && !booking && !(due && event?.booked) ? dueTone(event.dueDate) : "soft";
-  if (tone === "overdue") [background, border, color] = ["#e4c0bd", "#bf847f", "#631f1a"];
-  if (tone === "soon") [background, border, color] = ["#e1c79c", "#c19458", "#5a3918"];
-  if (completed) [background, border, color] = ["#d1fae5", "#86efac", "#065f46"];
-  else if (outsideWeek) [background, border, color] = ["#fff7ed", "#f97316", "#7c2d12"];
+  const { background, border, color } = getMaintenanceCalendarColours(event);
   return { style: {
     borderRadius: 10,
     borderTop: `1px solid ${border}`,
@@ -163,7 +132,7 @@ export function maintenanceEventPropGetter(event) {
     borderBottom: `1px solid ${border}`,
     borderLeft: `6px solid ${border}`,
     background, color, padding: 0, overflow: "hidden",
-    boxShadow: booking ? "0 4px 10px rgba(37,99,235,0.12)" : "0 2px 6px rgba(15,23,42,0.08)",
+    boxShadow: "0 2px 6px rgba(15,23,42,0.08)",
     cursor: isMaintenanceCalendarEventDraggable(event) ? "grab" : "pointer",
   } };
 }
@@ -193,26 +162,33 @@ export function MaintenanceCalendarEvent({ event }) {
   const cleanTitle = typeSuffix.trim() && rawTitle.toLowerCase().endsWith(typeSuffix.toLowerCase())
     ? rawTitle.slice(0, -typeSuffix.length)
     : rawTitle;
-  const subline = outsideWeek ? "Warning — outside legal ISO week"
-    : event?.bookingStatus || (workflowStatus ? workflowStatus.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) : "");
+  const subline = event?.bookingStatus || (workflowStatus ? workflowStatus.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) : "");
   const vehicleMeta = [event?.location].filter(Boolean).join(" · ");
   return <div title={event?.title || ""} className={styles.event}>
     <span className={styles.eventLabel}>{label}</span>
     <span className={styles.eventTitle}>{cleanTitle}</span>
     {vehicleMeta ? <span className={styles.eventMeta}>{vehicleMeta}</span> : null}
     {subline ? <span className={styles.eventMuted}>{subline}</span> : null}
+    {outsideWeek ? <span className={styles.eventMuted}>Warning — outside legal ISO week</span> : null}
   </div>;
 }
 
 export default function MaintenanceCalendarPanel({
   maintenanceBookings = [], maintenanceJobs = [], vehicles = [], setMaintenanceBookings,
-  date, view = "week", onDateChange, onViewChange, dataAccessState,
+  date, view = "week", onDateChange, onViewChange, dataAccessState, hideTachoDownloads = false,
 }) {
   const router = useRouter();
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [pendingDrop, setPendingDrop] = useState(null);
   const [bookingDraft, setBookingDraft] = useState(null);
-  const events = useMemo(() => buildMaintenanceCalendarEvents({ maintenanceBookings, maintenanceJobs, vehicles }), [maintenanceBookings, maintenanceJobs, vehicles]);
+  const events = useMemo(() => buildMaintenanceCalendarEvents({ maintenanceBookings, maintenanceJobs, vehicles })
+    .filter((event) => {
+      if (!hideTachoDownloads) return true;
+      const typeIds = event.maintenanceTypeIds?.length
+        ? event.maintenanceTypeIds
+        : [event.maintenanceTypeId];
+      return !typeIds.every((typeId) => typeId === "tacho_download");
+    }), [maintenanceBookings, maintenanceJobs, vehicles, hideTachoDownloads]);
 
   const openRequestedBooking = useCallback((event, targetDate = event?.start) => {
     const draft = buildMaintenanceBookingDraftFromDueEvent(event, targetDate);
@@ -271,6 +247,14 @@ export default function MaintenanceCalendarPanel({
         {['week', 'month'].map((calendarView) => <Button key={calendarView} type="button" variant={view === calendarView ? "primary" : "secondary"} onClick={() => onViewChange?.(calendarView)}>{calendarView === 'week' ? 'Week' : 'Month'}</Button>)}
         <Badge className={styles.dateBadge}>{date.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</Badge>
       </div>
+    </div>
+    <div className={styles.legend} aria-label="Maintenance status colours">
+      {Object.entries(MAINTENANCE_CALENDAR_COLOURS).map(([status, tone]) => (
+        <span key={status} className={styles.legendItem}>
+          <span className={styles.legendSwatch} aria-hidden="true" style={{ background: tone.background, borderColor: tone.border }} />
+          {tone.label}
+        </span>
+      ))}
     </div>
     <DraggableBigCalendar localizer={localizer} events={events} view={view} views={["week", "month"]}
       onView={onViewChange} date={date} onNavigate={onDateChange} startAccessor="start" endAccessor="end"

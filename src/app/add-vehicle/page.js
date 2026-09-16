@@ -489,7 +489,7 @@ export default function AddVehiclePage() {
       return;
     }
     setFormData((previous) => ({
-      ...syncVehicleOperatingStatus(previous, "Active"),
+      ...syncVehicleOperatingStatus(previous, nextStatus),
       vorStartedAt: "",
       activeVorRecordId: "",
       vorHistory: [],
@@ -1226,6 +1226,7 @@ export default function AddVehiclePage() {
                   >
                     <option value="Active">Active</option>
                     <option value="VOR">VOR</option>
+                    <option value="Archive">Archive</option>
                   </select>
                 </div>
 

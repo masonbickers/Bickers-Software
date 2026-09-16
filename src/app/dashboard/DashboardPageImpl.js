@@ -170,6 +170,7 @@ const normalizeStatusLabel = (raw = "") => {
   if (s === "stunt") return "Stunt";
   if (s === "first pencil") return "First Pencil";
   if (s === "second pencil") return "Second Pencil";
+  if (s === "third pencil") return "Third Pencil";
   if (s === "holiday") return "Holiday";
   if (s === "maintenance") return "Maintenance";
   if (s === "complete" || s === "completed") return "Complete";
@@ -3266,13 +3267,14 @@ export default function DashboardPage({ bookingSaved, initialDate = "", initialV
   }, []);
 
   const uCraneUpcomingByStatus = useMemo(() => {
-    const columns = { Confirmed: [], "First Pencil": [], "Second Pencil": [] };
+    const columns = { Confirmed: [], "First Pencil": [], "Second Pencil": [], "Third Pencil": [] };
     if (!isUCraneMode) return columns;
 
     const statusLabels = {
       confirmed: "Confirmed",
       "first pencil": "First Pencil",
       "second pencil": "Second Pencil",
+      "third pencil": "Third Pencil",
     };
     const earliestEventByBooking = new Map();
 
@@ -4027,7 +4029,7 @@ export default function DashboardPage({ bookingSaved, initialDate = "", initialV
             </div>
 
             <div className={layoutStyles.uCraneUpcomingGrid}>
-              {["Confirmed", "First Pencil", "Second Pencil"].map((status) => {
+              {["Confirmed", "First Pencil", "Second Pencil", "Third Pencil"].map((status) => {
                 const items = uCraneUpcomingByStatus[status] || [];
                 const statusStyle = getStatusStyle(status);
                 return (
@@ -4102,6 +4104,7 @@ export default function DashboardPage({ bookingSaved, initialDate = "", initialV
         {/* Maintenance Calendar */}
         {!isUCraneMode && (
           <MaintenanceCalendarPanel
+            hideTachoDownloads
             maintenanceBookings={maintenanceBookings}
             maintenanceJobs={maintenanceJobs}
             vehicles={vehiclesData}

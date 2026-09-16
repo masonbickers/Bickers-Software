@@ -1672,8 +1672,12 @@ export default function EditVehiclePage() {
   const handleSave = async (options = {}) => {
     if (!vehicle?.id) return false;
     const { navigateOnSuccess = false } = options;
+    const vehicleToSave = options.archive
+      ? syncVehicleOperatingStatus(vehicle, "Archive")
+      : vehicle;
     setSaving(true);
     try {
+      const vehicle = vehicleToSave;
       const previousVehicle = (() => {
         try {
           return JSON.parse(initialSnapshot || "{}");
@@ -1767,7 +1771,7 @@ export default function EditVehiclePage() {
       payload.insuredUntil = insuredUntil;
       payload.insuranceExpiry = insuredUntil;
       payload.insuranceExpiryDate = insuredUntil;
-      if (isHgvComplianceVehicle(payload)) {
+      if (isHgvComplianceVehicle(payload) && normalizeVehicleOperatingStatus(payload) !== "Archive") {
         Object.assign(payload, syncCanonicalPmiAliases(payload));
         const migration = buildHgvComplianceMigrationPatch(payload);
         Object.assign(payload, migration.patch);
@@ -3124,13 +3128,28 @@ export default function EditVehiclePage() {
                   </Select>
                 </FormField>
 
-                <SelectField
-                  label="Operating Status"
-                  name="operationalStatus"
-                  value={isVehicleOutOfUse ? "VOR" : "Active"}
-                  onChange={handleOperatingStatusChange}
-                  options={["Active", "VOR"]}
-                />
+                <div>
+                  <SelectField
+                    label="Operating Status"
+                    name="operationalStatus"
+                    value={normalizeVehicleOperatingStatus(vehicle)}
+                    onChange={handleOperatingStatusChange}
+                    options={["Active", "VOR", "Archive"]}
+                  />
+                  {normalizeVehicleOperatingStatus(vehicle) !== "Archive" ? (
+                    <UIButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={saving}
+                      onClick={() => handleSave({ archive: true, navigateOnSuccess: true })}
+                    >
+                      {saving ? "Saving…" : "Archive vehicle"}
+                    </UIButton>
+                  ) : (
+                    <div style={{ color: UI.muted, fontSize: 12 }}>Archived. Select Active or VOR and save to restore to the register.</div>
+                  )}
+                </div>
 
                 <Field
                   label="VIN / Chassis number"

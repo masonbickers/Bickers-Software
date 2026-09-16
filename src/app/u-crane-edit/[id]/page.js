@@ -685,6 +685,7 @@ export default function EditBookingPage() {
                   <option value="Confirmed">Confirmed</option>
                   <option value="First Pencil">First Pencil</option>
                   <option value="Second Pencil">Second Pencil</option>
+                  <option value="Third Pencil">Third Pencil</option>
                   <option value="Enquiry">Enquiry</option>
                   <option value="Ready to Invoice">Ready to Invoice</option>
                   <option value="Invoiced">Invoiced</option>

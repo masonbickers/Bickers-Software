@@ -734,6 +734,7 @@ export default function HomePage() {
                   { label: "Confirmed", color: "var(--job-status-confirmed)" },
                   { label: "First Pencil", color: "var(--job-status-first-pencil)" },
                   { label: "Second Pencil", color: "var(--job-status-second-pencil)" },
+                  { label: "Third Pencil", color: "var(--job-status-third-pencil)" },
                   { label: "Maintenance", color: "var(--color-warning)" },
                   { label: "Holiday", color: "var(--color-border-strong)" },
                   { label: "Note", color: "var(--color-border)" },

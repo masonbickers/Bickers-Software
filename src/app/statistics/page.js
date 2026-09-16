@@ -237,6 +237,7 @@ const prettifyStatus = (raw) => {
   if (s === "confirmed") return "Confirmed";
   if (s === "first pencil") return "First Pencil";
   if (s === "second pencil") return "Second Pencil";
+  if (s === "third pencil") return "Third Pencil";
   if (s === "dnh") return "DNH";
   if (s.includes("cancel")) return "Cancelled";
   if (s.includes("postpon")) return "Postponed";
@@ -279,6 +280,7 @@ const STACKED_STATUS_ORDER = [
   "Confirmed",
   "First Pencil",
   "Second Pencil",
+  "Third Pencil",
   "Ready to Invoice",
   "Invoiced",
   "Paid",
@@ -590,7 +592,7 @@ const shouldCountBookingDayForStatus = (prettyStatus, date, today = new Date()) 
     return s === "complete" || s === "confirmed";
   }
 
-  return s === "confirmed" || s === "first pencil" || s === "second pencil";
+  return s === "confirmed" || s === "first pencil" || s === "second pencil" || s === "third pencil";
 };
 
 const isInactiveStatus = (prettyStatus) => {
@@ -1640,6 +1642,7 @@ export default function StatisticsPage() {
       "Postponed",
       "First Pencil",
       "Second Pencil",
+      "Third Pencil",
       "Enquiry",
       "Action Required",
       "Complete",

@@ -26,6 +26,11 @@ import {
   getVehicleVorStartDate,
   getVorInspectionCancellationCandidates,
 } from "@/app/utils/vorBookingPolicy";
+import {
+  createUserNotifications,
+  listNotificationUsers,
+} from "@/app/api/_notificationDelivery";
+import { hasServiceWorkspaceAccess } from "@/app/utils/accountAccess";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +85,28 @@ export async function GET(request) {
     ...(document.data || {}),
   }));
   const existingAlertDocuments = await adminListDocuments("maintenanceAlerts").catch(() => []);
+  const existingAlertIds = new Set(existingAlertDocuments.map((document) => document.id));
+  const notificationUsersByCompany = new Map();
+  const serviceUsersForCompany = async (companyId) => {
+    const key = String(companyId || "").trim();
+    if (!key) return [];
+    if (!notificationUsersByCompany.has(key)) {
+      notificationUsersByCompany.set(key, (await listNotificationUsers(key)).filter(hasServiceWorkspaceAccess));
+    }
+    return notificationUsersByCompany.get(key);
+  };
+  const notifyServiceUsers = async (companyId, notification) => {
+    try {
+      return await createUserNotifications({
+        users: await serviceUsersForCompany(companyId),
+        companyId,
+        ...notification,
+      });
+    } catch (error) {
+      console.error("HGV compliance notification failed:", error);
+      return 0;
+    }
+  };
   const notificationSettings = await adminReadDocument("settings", "maintenanceNotifications").catch(() => null);
   const envRecipients = String(process.env.MAINTENANCE_ALERT_EMAILS || "").split(",");
   const immediateVorRecipients = normalizeAlertRecipients(
@@ -138,6 +165,20 @@ export async function GET(request) {
         for (const alert of warningAlerts) {
           await adminPatchDocument("maintenanceAlerts", alert.id, alert);
           report.alerts.opened += 1;
+          if (!existingAlertIds.has(alert.id) && alert.companyId) {
+            await notifyServiceUsers(alert.companyId, {
+              category: "fleet",
+              severity: alert.dueState === "overdue" ? "critical" : "warning",
+              type: `maintenance-${alert.dueState}`,
+              title: alert.title,
+              body: alert.message,
+              actorName: "HGV compliance system",
+              webPath: `/vehicle-edit/${encodeURIComponent(alert.vehicleId)}`,
+              data: { vehicleId: alert.vehicleId, alertId: alert.id, dueDateISO: alert.dueDateISO },
+              dedupeKey: alert.id,
+              createdAt: alert.detectedAt,
+            });
+          }
         }
       }
 
@@ -195,6 +236,20 @@ export async function GET(request) {
             immediateEmailAttemptedAt: evaluatedAt,
             immediateEmailResults: emailResults,
           });
+          if (vorAlert.companyId) {
+            await notifyServiceUsers(vorAlert.companyId, {
+              category: "fleet",
+              severity: "critical",
+              type: "vehicle-critical-compliance-vor",
+              title: vorAlert.title,
+              body: vorAlert.message,
+              actorName: "HGV compliance system",
+              webPath: `/vehicle-edit/${encodeURIComponent(vorAlert.vehicleId)}`,
+              data: { vehicleId: vorAlert.vehicleId, alertId: vorAlert.id },
+              dedupeKey: vorAlert.id,
+              createdAt: vorAlert.detectedAt,
+            });
+          }
           report.alerts.opened += 1;
         }
       }

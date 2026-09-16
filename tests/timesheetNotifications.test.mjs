@@ -61,4 +61,8 @@ test("web reminders persist a durable employee inbox item", () => {
   assert.match(reminderRouteSource, /inboxSaved: true/);
   assert.match(firestoreRulesSource, /match \/employeeNotifications\/\{notificationId\}/);
   assert.match(firestoreRulesSource, /resource\.data\.employeeId/);
+  assert.match(reminderRouteSource, /category: "hr"/);
+  assert.match(reminderRouteSource, /severity: "warning"/);
+  assert.match(reminderRouteSource, /webPath: `\/timesheets\?week=/);
+  assert.match(reminderRouteSource, /notificationPreferences\.hr === false/);
 });

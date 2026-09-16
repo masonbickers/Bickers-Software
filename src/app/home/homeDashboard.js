@@ -24,7 +24,7 @@ export function normalizeVehicleKey(vehicle) {
 export function buildWindowCounts(events, referenceDate, windowDays) {
   const start = toDashboardDate(referenceDate);
   const end = start ? new Date(start.getTime() + Number(windowDays || 0) * DAY_MS) : null;
-  const counts = { total: 0, enquiry: 0, "first pencil": 0, "second pencil": 0, confirmed: 0 };
+  const counts = { total: 0, enquiry: 0, "first pencil": 0, "second pencil": 0, "third pencil": 0, confirmed: 0 };
   if (!start || !end) return counts;
   events.forEach((event) => {
     const eventStart = toDashboardDate(event?.start);
@@ -69,7 +69,7 @@ export function buildSchedulingConflicts(events) {
   const firmByVehicle = new Map();
   const conflicts = [];
   const seen = new Set();
-  events.filter((event) => ["confirmed", "first pencil"].includes(String(event?.status || "").toLowerCase())).forEach((event) => {
+  events.filter((event) => ["confirmed", "first pencil", "second pencil"].includes(String(event?.status || "").toLowerCase())).forEach((event) => {
     (event.vehicles || []).forEach((vehicle) => {
       const key = normalizeVehicleKey(vehicle);
       if (!key) return;
@@ -77,7 +77,7 @@ export function buildSchedulingConflicts(events) {
       firmByVehicle.get(key).push(event);
     });
   });
-  events.filter((event) => String(event?.status || "").toLowerCase() === "second pencil").forEach((second) => {
+  events.filter((event) => ["second pencil", "third pencil"].includes(String(event?.status || "").toLowerCase())).forEach((second) => {
     const secondStart = toDashboardDate(second.start);
     const secondEnd = toDashboardDate(second.end) || secondStart;
     if (!secondStart || !secondEnd) return;
@@ -85,6 +85,7 @@ export function buildSchedulingConflicts(events) {
       const vehicleKey = normalizeVehicleKey(vehicle);
       if (!vehicleKey) return;
       (firmByVehicle.get(vehicleKey) || []).forEach((firm) => {
+        if (String(firm.status).toLowerCase() === "second pencil" && String(second.status).toLowerCase() !== "third pencil") return;
         const firmStart = toDashboardDate(firm.start);
         const firmEnd = toDashboardDate(firm.end) || firmStart;
         if (!firmStart || !firmEnd || secondStart > firmEnd || firmStart > secondEnd) return;

@@ -669,7 +669,7 @@ const buildVehicleMaintenanceAppointmentDropUpdates = (event, nextStart) => {
 
 /* Notes helpers for Usage chart */
 const COUNTABLE_NOTES = ["on set", "on-set", "onset", "shoot day", "shoot"];
-const USAGE_ACTIVE_STATUSES = new Set(["confirmed", "first pencil", "second pencil", "maintenance"]);
+const USAGE_ACTIVE_STATUSES = new Set(["confirmed", "first pencil", "second pencil", "third pencil", "maintenance"]);
 const isCountableNote = (note) => {
   if (!note) return false;
   const n = String(note).toLowerCase();

@@ -93,3 +93,7 @@
   .controls { justify-content: flex-start; }
   .calendarMonth :global(.rbc-month-row) { min-height: 104px; }
 }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0 14px 10px; color: var(--color-text-muted); font-size: 12px; }
+.legendItem { display: inline-flex; align-items: center; gap: 6px; }
+.legendSwatch { width: 12px; height: 12px; border: 2px solid; border-radius: 3px; flex-shrink: 0; }

@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/app/context/authContext";
 import BrandedLoader from "./BrandedLoader";
 import HeaderSidebarLayout from "./HeaderSidebarLayout";
+import IssueReporter from "./IssueReporter";
 import UserActivityTracker from "./UserActivityTracker";
 import ReleaseUpdateNotice from "./ReleaseUpdateNotice";
 import {
@@ -106,6 +107,7 @@ export default function ProtectedLayout({ children }) {
   return (
     <>
       <UserActivityTracker />
+      <IssueReporter />
       <ReleaseUpdateNotice userKey={user?.uid || user?.id || userDoc?.id || "signed-in"} />
       {isPlatformAdminWorkspace ? children : <HeaderSidebarLayout>{children}</HeaderSidebarLayout>}
     </>

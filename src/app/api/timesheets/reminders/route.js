@@ -15,6 +15,7 @@ import {
   isTimesheetSubmitted,
   resolveEmployeeUserUid,
 } from "@/app/utils/timesheetNotifications";
+import { normalizeNotificationPreferences } from "@/app/utils/notificationCenter";
 
 export const runtime = "nodejs";
 
@@ -132,6 +133,16 @@ export async function POST(req) {
       }
 
       const uid = resolveEmployeeUserUid(employee, scopedUsers);
+      const linkedUser = scopedUsers.find((user) => cleanId(user.uid || user.id) === uid);
+      const notificationPreferences = normalizeNotificationPreferences(linkedUser?.notificationPreferences);
+      if (notificationPreferences.hr === false) {
+        results.push({
+          employeeId: employee.id,
+          name: employeeName(employee),
+          status: "notifications_disabled",
+        });
+        continue;
+      }
       const title = "Timesheet overdue";
       const messageBody = `Please submit your timesheet for the week commencing ${formatWeekStart(weekStart)}.`;
       const sentAt = new Date().toISOString();
@@ -155,6 +166,10 @@ export async function POST(req) {
         companyId: employee.companyId || admin.userData.companyId || "",
         title,
         body: messageBody,
+        category: "hr",
+        severity: "warning",
+        actorName: "Automated timesheet reminder",
+        webPath: `/timesheets?week=${encodeURIComponent(weekStart)}`,
         data: notificationData,
         source: "web",
         createdAt: sentAt,
@@ -174,7 +189,6 @@ export async function POST(req) {
       const tokenDocs = await adminListDocuments(`deviceTokens/${uid}/tokens`, {
         maxDocuments: 20,
       });
-      const linkedUser = scopedUsers.find((user) => cleanId(user.uid || user.id) === uid);
       const tokens = Array.from(
         new Set([
           ...tokenDocs.map(({ data }) => cleanId(data?.token)),

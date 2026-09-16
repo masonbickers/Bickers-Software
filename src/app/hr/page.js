@@ -66,6 +66,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { UI_TOKENS } from "@/app/utils/uiTokens";
+import { sendRecordNotification } from "@/app/utils/recordNotificationClient";
 
 /* Page-specific visual tokens */
 const UI = UI_TOKENS;
@@ -162,6 +163,19 @@ function fmtShort(d) {
     weekday: "short",
     day: "2-digit",
     month: "short",
+  });
+}
+function fmtRequestTime(value) {
+  const date = toSafeDate(value);
+  if (!date || Number.isNaN(+date)) return "Not recorded";
+  return date.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/London",
+    timeZoneName: "short",
   });
 }
 function isWeekend(d) {
@@ -503,6 +517,11 @@ export default function HRPage() {
         decidedBy: auth?.currentUser?.email || "",
         decidedAt: serverTimestamp(),
       });
+      sendRecordNotification({
+        user: authAccess.user,
+        event: "holiday-status",
+        recordId: id,
+      }).catch((error) => console.warn("Holiday decision notification failed:", error));
       await fetchHolidays();
     } catch (err) {
       console.error("Error updating status:", err);
@@ -900,6 +919,9 @@ export default function HRPage() {
                           Requested by:{" "}
                           <span style={{ fontWeight: 800, color: UI.text }}>{requestedBy}</span>
                         </div>
+                        <div style={{ marginTop: 4, color: UI.muted, fontSize: 12.5 }}>
+                          Requested on: <span style={{ color: UI.text }}>{fmtRequestTime(h.createdAt)}</span>
+                        </div>
 
                         <div className={layoutStyles.extracted12}>
                           <Button
@@ -1016,6 +1038,9 @@ export default function HRPage() {
 
                         <div style={{ marginTop: 8, color: UI.muted, fontSize: 12 }}>
                           Requested by: <b style={{ color: UI.text }}>{h.deleteRequestedBy || "-"}</b>
+                        </div>
+                        <div style={{ marginTop: 4, color: UI.muted, fontSize: 12 }}>
+                          Requested on: <span style={{ color: UI.text }}>{fmtRequestTime(h.deleteRequestedAt)}</span>
                         </div>
 
                         <div className={layoutStyles.extracted17}>

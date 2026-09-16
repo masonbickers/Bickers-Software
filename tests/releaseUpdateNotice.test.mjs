@@ -11,16 +11,17 @@ const protectedLayoutSource = fs.readFileSync(
   "utf8"
 );
 
-test("signed-in users receive a one-time completed inspection update notice", () => {
+test("signed-in users receive a one-time operations update notice", () => {
   assert.match(protectedLayoutSource, /<ReleaseUpdateNotice userKey=/);
   assert.match(noticeSource, /RELEASE_UPDATE_NOTICE_ID/);
   assert.match(noticeSource, /localStorage\.getItem\(storageKey\)/);
   assert.match(noticeSource, /localStorage\.setItem\(storageKey, "dismissed"\)/);
-  assert.match(noticeSource, /Completed inspections made easier/);
+  assert.match(noticeSource, /2026-09-16-operations-update/);
+  assert.match(noticeSource, /Latest Bickers updates/);
 });
 
 test("the notice explains inspection entry and existing records", () => {
   assert.match(noticeSource, /Record completed inspections/);
-  assert.match(noticeSource, /upload their certificates/);
+  assert.match(noticeSource, /upload certificates/);
   assert.match(noticeSource, /without creating a duplicate/);
 });

@@ -76,6 +76,7 @@ import {
 import { getHolidayApprovalQueueCounts } from "@/app/utils/holidayApprovalQueue";
 import { shouldShowShellBackButton } from "@/app/utils/shellNavigation";
 import { countConfirmedIncompleteJobs } from "@/app/utils/reviewQueueBadge";
+import NotificationCenter from "@/app/components/NotificationCenter";
 
 const APP_VERSION_LABEL = BUILD_INFO.shortCommit
   ? `${BUILD_INFO.version} · ${BUILD_INFO.shortCommit}`
@@ -1545,6 +1546,7 @@ function HeaderSidebarLayoutInner({
           </div>
 
           <div className={layoutStyles.mobileHeaderActions}>
+            <NotificationCenter user={realUser || user} variant="mobile" />
             <Button
               bare
               type="button"
@@ -1658,6 +1660,8 @@ function HeaderSidebarLayoutInner({
                 })}
               </Select>
             )}
+
+            <NotificationCenter user={realUser || user} variant="desktop" />
 
             <div className={layoutStyles.themeSelector} role="group" aria-label="Colour mode">
               {[

@@ -220,6 +220,7 @@ const prettifyStatus = (raw) => {
   if (s === "confirmed") return "Confirmed";
   if (s === "first pencil") return "First Pencil";
   if (s === "second pencil") return "Second Pencil";
+  if (s === "third pencil") return "Third Pencil";
   return s.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (m) => m.toUpperCase()) || "TBC";
 };
 
@@ -602,17 +603,19 @@ export default function JobHomePage() {
             const status = prettifyStatus(job.status || "");
             if (status === "First Pencil") acc.firstPencil += 1;
             if (status === "Second Pencil") acc.secondPencil += 1;
+            if (status === "Third Pencil") acc.thirdPencil += 1;
             if (status === "Confirmed") acc.confirmed += 1;
             if (status === "Complete") acc.complete += 1;
             if (status === "DNH" || status === "Cancelled" || status === "Postponed") acc.notHappening += 1;
             return acc;
           },
-          { firstPencil: 0, secondPencil: 0, confirmed: 0, complete: 0, notHappening: 0 }
+          { firstPencil: 0, secondPencil: 0, thirdPencil: 0, confirmed: 0, complete: 0, notHappening: 0 }
         );
         const completeOrInactiveOnly =
           bookingCounts.complete > 0 &&
           bookingCounts.firstPencil === 0 &&
           bookingCounts.secondPencil === 0 &&
+          bookingCounts.thirdPencil === 0 &&
           bookingCounts.confirmed === 0 &&
           bookingCounts.complete + bookingCounts.notHappening === groupedJobs.length;
         return {
@@ -645,7 +648,7 @@ export default function JobHomePage() {
           dates: [],
           status: "Missing",
           count: 0,
-          bookingCounts: { firstPencil: 0, secondPencil: 0, confirmed: 0, complete: 0, notHappening: 0 },
+          bookingCounts: { firstPencil: 0, secondPencil: 0, thirdPencil: 0, confirmed: 0, complete: 0, notHappening: 0 },
           isMissingJobNumber: true,
         }
       );
@@ -748,9 +751,9 @@ export default function JobHomePage() {
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}
-          title="First Pencil / Confirmed / Complete / DNH-Cancelled-Postponed"
+          title="First Pencil / Second Pencil / Third Pencil / Confirmed / Complete / DNH-Cancelled-Postponed"
         >
-          FP {j.bookingCounts?.firstPencil || 0} · Confirmed {j.bookingCounts?.confirmed || 0} · Complete{" "}
+          FP {j.bookingCounts?.firstPencil || 0} · SP {j.bookingCounts?.secondPencil || 0} · TP {j.bookingCounts?.thirdPencil || 0} · Confirmed {j.bookingCounts?.confirmed || 0} · Complete{" "}
           {j.bookingCounts?.complete || 0} · D/C/P {j.bookingCounts?.notHappening || 0}
         </div>
         <div className={layoutStyles.extracted7}>{label}</div>

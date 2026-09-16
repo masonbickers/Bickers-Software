@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import styles from "./ReleaseUpdateNotice.module.css";
 
-export const RELEASE_UPDATE_NOTICE_ID = "2026-09-07-completed-inspection-entry";
+export const RELEASE_UPDATE_NOTICE_ID = "2026-09-16-operations-update";
 
 export default function ReleaseUpdateNotice({ userKey = "signed-in" }) {
   const [visible, setVisible] = useState(false);
@@ -41,11 +41,12 @@ export default function ReleaseUpdateNotice({ userKey = "signed-in" }) {
         <span className={styles.icon} aria-hidden="true"><CheckCircle2 size={22} /></span>
         <div className={styles.content}>
           <span className={styles.kicker}>System update</span>
-          <h2 id="release-update-title">Completed inspections made easier</h2>
+          <h2 id="release-update-title">Latest Bickers updates</h2>
           <p>
-            Use <strong>Record completed inspections</strong> on the vehicle page or return-to-fleet form to enter completed PMI and brake tests and upload their certificates.
+            We’ve updated the <strong>booking diary, job progress and maintenance reminders</strong> to make day-to-day work easier to follow.
           </p>
-          <p className={styles.small}>Existing completed inspections are shown so you can add paperwork without creating a duplicate. Return-to-fleet dates are handled separately.</p>
+          <p>Use the <strong>notification bell</strong> to catch up on updates. If something isn’t working, use <strong>Report issue</strong> to mark the problem and send us the details.</p>
+          <p className={styles.small}>You can still use <strong>Record completed inspections</strong> to upload certificates and add paperwork to an existing inspection without creating a duplicate.</p>
           <button type="button" className={styles.confirm} onClick={dismiss}>Got it</button>
         </div>
       </section>

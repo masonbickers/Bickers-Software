@@ -17,6 +17,11 @@ import {
   normaliseCustomerFinanceProfile,
 } from "../../../../utils/accountingMappings.js";
 import { CONTACT_FINANCE_PROFILE_COLLECTION } from "../../../../utils/contactFinanceProfiles.js";
+import {
+  createUserNotifications,
+  listNotificationUsers,
+} from "@/app/api/_notificationDelivery";
+import { hasFinanceAccess } from "@/app/utils/financeAccess";
 
 export const runtime = "nodejs";
 
@@ -138,6 +143,36 @@ export async function POST(req, context) {
         invoiceTotal: nextInvoice.totals?.gross ?? null,
         updatedAt: now,
       });
+    }
+
+    if (action !== INVOICE_LIFECYCLE_ACTIONS.SAVE_DRAFT) {
+      try {
+        const financeUsers = (await listNotificationUsers(targetCompanyId)).filter(hasFinanceAccess);
+        const actionLabel = {
+          [INVOICE_LIFECYCLE_ACTIONS.APPROVE]: "approved",
+          [INVOICE_LIFECYCLE_ACTIONS.RETURN_TO_DRAFT]: "returned to draft",
+          [INVOICE_LIFECYCLE_ACTIONS.PREPARE_FOR_EXPORT]: "prepared for Sage export",
+          [INVOICE_LIFECYCLE_ACTIONS.VOID]: "voided",
+        }[action] || "updated";
+        await createUserNotifications({
+          users: financeUsers,
+          companyId: targetCompanyId,
+          excludeUid: auth.verifiedUser.uid,
+          category: "finance",
+          severity: action === INVOICE_LIFECYCLE_ACTIONS.VOID || action === INVOICE_LIFECYCLE_ACTIONS.RETURN_TO_DRAFT ? "warning" : "success",
+          type: `invoice-${action}`,
+          title: `Invoice ${text(nextInvoice.invoiceNumber || nextInvoice.draftReference || invoiceId)} ${actionLabel}`,
+          body: text(body.reason) || `Job ${text(nextInvoice.jobNumber || booking.jobNumber || invoiceId)} finance status changed.`,
+          actorName: actor,
+          actorUid: auth.verifiedUser.uid,
+          webPath: `/invoice/${encodeURIComponent(invoiceId)}`,
+          data: { invoiceId, bookingId: invoiceId, action },
+          dedupeKey: `${invoiceId}_${action}_${now}`,
+          createdAt: now,
+        });
+      } catch (error) {
+        console.error("[invoice lifecycle notification]", error);
+      }
     }
 
     return Response.json({ ok: true, invoice: nextInvoice });

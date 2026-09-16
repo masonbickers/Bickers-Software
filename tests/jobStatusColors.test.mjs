@@ -14,6 +14,10 @@ import {
 } from "../src/app/utils/jobStatusColors.js";
 
 test("booking statuses retain the dedicated live diary palette", () => {
+  assert.equal(getFixedJobStatusStyle("third pencil"), FIXED_JOB_STATUS_STYLES["Third Pencil"]);
+  assert.equal(FIXED_JOB_STATUS_STYLES["Third Pencil"].bg, "var(--job-status-third-pencil)");
+  assert.equal(getFixedJobStatusSurfaceStyle("Third Pencil").bg, "var(--job-status-third-pencil-surface)");
+  assert.equal(Object.keys(FIXED_JOB_STATUS_STYLES).indexOf("Third Pencil"), Object.keys(FIXED_JOB_STATUS_STYLES).indexOf("Second Pencil") + 1);
   assert.equal(FIXED_JOB_STATUS_STYLES.Confirmed.bg, "var(--job-status-confirmed)");
   assert.equal(FIXED_JOB_STATUS_STYLES.Complete.bg, "var(--job-status-complete)");
   assert.equal(FIXED_JOB_STATUS_STYLES["First Pencil"].bg, "var(--job-status-first-pencil)");

@@ -85,6 +85,7 @@
   --job-status-confirmed: #f3f970;
   --job-status-first-pencil: #89caf5;
   --job-status-second-pencil: #f73939;
+  --job-status-third-pencil: #8b5cf6;
   --job-status-action-required: #ff973b;
   --job-status-complete: #92d18c;
   --job-status-dnh: #c2c2c2;
@@ -107,6 +108,7 @@
   --job-status-confirmed-surface: var(--job-status-confirmed);
   --job-status-first-pencil-surface: var(--job-status-first-pencil);
   --job-status-second-pencil-surface: var(--job-status-second-pencil);
+  --job-status-third-pencil-surface: var(--job-status-third-pencil);
   --job-status-action-required-surface: var(--job-status-action-required);
   --job-status-complete-surface: var(--job-status-complete);
   --job-status-dnh-surface: var(--job-status-dnh);
@@ -192,6 +194,7 @@ html[data-card-style="reduced"] [data-ui-panel] [data-ui-navigation-card] {
   --job-status-confirmed-surface: color-mix(in srgb, var(--job-status-confirmed) 20%, var(--color-surface-raised));
   --job-status-first-pencil-surface: color-mix(in srgb, var(--job-status-first-pencil) 20%, var(--color-surface-raised));
   --job-status-second-pencil-surface: color-mix(in srgb, var(--job-status-second-pencil) 20%, var(--color-surface-raised));
+  --job-status-third-pencil-surface: color-mix(in srgb, var(--job-status-third-pencil) 20%, var(--color-surface-raised));
   --job-status-action-required-surface: color-mix(in srgb, var(--job-status-action-required) 20%, var(--color-surface-raised));
   --job-status-complete-surface: color-mix(in srgb, var(--job-status-complete) 20%, var(--color-surface-raised));
   --job-status-dnh-surface: color-mix(in srgb, var(--job-status-dnh) 20%, var(--color-surface-raised));

@@ -299,6 +299,7 @@ function prettifyStatus(status) {
     confirmed: "Confirmed",
     "first pencil": "First Pencil",
     "second pencil": "Second Pencil",
+    "third pencil": "Third Pencil",
     dnh: "DNH",
     cancelled: "Cancelled",
     canceled: "Cancelled",

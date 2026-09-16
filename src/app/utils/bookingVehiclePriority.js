@@ -2,9 +2,11 @@ const normalizeStatus = (value) => String(value || "").trim().toLowerCase();
 
 const PRIORITY_VEHICLE_STATUSES = new Set(["confirmed", "first pencil"]);
 const SECOND_PENCIL_BLOCKING_STATUSES = new Set(["second pencil", "maintenance"]);
+const THIRD_PENCIL_BLOCKING_STATUSES = new Set(["third pencil", "maintenance"]);
 const VEHICLE_BLOCKING_STATUSES = new Set([
   ...PRIORITY_VEHICLE_STATUSES,
   ...SECOND_PENCIL_BLOCKING_STATUSES,
+  ...THIRD_PENCIL_BLOCKING_STATUSES,
 ]);
 
 export const isPriorityVehicleStatus = (status) =>
@@ -18,6 +20,9 @@ export const existingVehicleStatusesConflictWithRequested = (
   const existing = existingStatuses.map(normalizeStatus).filter(Boolean);
 
   if (!VEHICLE_BLOCKING_STATUSES.has(requested)) return false;
+  if (requested === "third pencil") {
+    return existing.some((status) => THIRD_PENCIL_BLOCKING_STATUSES.has(status));
+  }
   if (requested === "second pencil") {
     return existing.some((status) => SECOND_PENCIL_BLOCKING_STATUSES.has(status));
   }
@@ -44,7 +49,7 @@ export const canAutoAssignVehicleAsSecondPencil = (
 
 export const blockingStatusesForPriorityEdit = (existingStatuses = [], retainPriority = false) =>
   retainPriority
-    ? existingStatuses.filter((status) => normalizeStatus(status) !== "second pencil")
+    ? existingStatuses.filter((status) => !["second pencil", "third pencil"].includes(normalizeStatus(status)))
     : existingStatuses;
 
 export const canRetainVehiclePriorityOnEdit = ({

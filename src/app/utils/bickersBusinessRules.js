@@ -2,6 +2,7 @@ export const BICKERS_LIFECYCLE = [
   "Enquiry",
   "First Pencil",
   "Second Pencil",
+  "Third Pencil",
   "Confirmed",
   "Complete",
   "Ready to Invoice",
@@ -26,6 +27,7 @@ export const DEFAULT_BICKERS_BUSINESS_RULES = Object.freeze({
     Enquiry: "Uncommitted work being assessed; it does not block a confirmed resource.",
     "First Pencil": "The primary provisional hold. Another First Pencil cannot occupy the same resource and dates.",
     "Second Pencil": "A softer provisional hold that may sit behind a First Pencil and can be reviewed if the First Pencil becomes free.",
+    "Third Pencil": "A third-priority provisional hold behind First Pencil and Second Pencil.",
     Confirmed: "Committed production work. Confirmed resources block competing holds on overlapping dates.",
     Complete: "Operational delivery has finished; the job still needs commercial close-out.",
     "Ready to Invoice": "The job has passed operational review and finance can prepare the invoice.",
@@ -38,6 +40,7 @@ export const DEFAULT_BICKERS_BUSINESS_RULES = Object.freeze({
   schedulingRules: [
     "Confirmed blocks all other holds for the same resource and dates.",
     "First Pencil blocks another First Pencil; Second Pencil may sit behind a First Pencil.",
+    "Third Pencil may sit behind Second Pencil; another Third Pencil cannot occupy the same vehicle and dates.",
     "Crew and equipment must not be double-booked on overlapping dates.",
     "Crew holidays and unavailable notes must be checked before a booking is saved.",
     "Maintenance and off-road restrictions must be respected when selecting vehicles.",

@@ -36,6 +36,7 @@ import {
 import { UI_TOKENS } from "@/app/utils/uiTokens";
 import { getPreviousTimesheetWeekStart } from "@/app/utils/timesheetNotifications";
 import { computeTimesheetDayBreakdown } from "@/app/utils/timesheetHours";
+import { sendRecordNotification } from "@/app/utils/recordNotificationClient";
 
 const DAYS = [
   "Monday",
@@ -694,6 +695,11 @@ export default function TimesheetListPage() {
         approved: true,
         approvedAt: serverTimestamp(),
       }));
+      sendRecordNotification({
+        user: authState.user,
+        event: "timesheet-approved",
+        recordId: ts.id,
+      }).catch((error) => console.warn("Timesheet approval notification failed:", error));
 
       setGrouped((prev) => {
         const next = {};

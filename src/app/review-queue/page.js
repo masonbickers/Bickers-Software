@@ -208,6 +208,7 @@ const prettifyStatus = (raw) => {
   if (s === "confirmed") return "Confirmed";
   if (s === "first pencil") return "First Pencil";
   if (s === "second pencil") return "Second Pencil";
+  if (s === "third pencil") return "Third Pencil";
   return s.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (m) => m.toUpperCase()) || "TBC";
 };
 

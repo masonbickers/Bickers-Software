@@ -3,8 +3,20 @@ import test from "node:test";
 
 import {
   buildSynchronizedVehicleStatus,
+  canonicalBookingStatus,
+  bookingStatusCategory,
+  buildInitialLifecycle,
   isInactiveBookingStatus,
 } from "../src/app/utils/bookingLifecycle.js";
+
+test("third pencil remains tentative and persists in lifecycle and vehicle statuses", () => {
+  assert.equal(canonicalBookingStatus("third pencil"), "Third Pencil");
+  assert.equal(bookingStatusCategory("Third Pencil"), "tentative");
+  assert.equal(isInactiveBookingStatus("Third Pencil"), false);
+  const timestamp = "2026-09-16T12:00:00.000Z";
+  assert.equal(buildInitialLifecycle("Third Pencil", timestamp).thirdPencilAt, timestamp);
+  assert.deepEqual(buildSynchronizedVehicleStatus({ vehicles: ["Vehicle 1"] }, "third pencil"), { "Vehicle 1": "Third Pencil" });
+});
 
 test("synchronizes every stored and attached vehicle status", () => {
   const job = {

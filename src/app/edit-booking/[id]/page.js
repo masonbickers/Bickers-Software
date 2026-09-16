@@ -17,6 +17,7 @@ import {
   showSystemNotification,
 } from "@/app/utils/systemNotifications";
 import * as systemDialogs from "@/app/utils/systemNotifications";
+import { sendBookingNotification } from "@/app/utils/bookingNotificationClient";
 import {
   doc,
   getDoc,
@@ -385,6 +386,7 @@ const VEHICLE_STATUSES = [
   "Bickers",
   "First Pencil",
   "Second Pencil",
+  "Third Pencil",
   "Enquiry",
   "Stunt", //  added
   "Maintenance",
@@ -396,7 +398,7 @@ const VEHICLE_STATUSES = [
 ];
 
 const SECOND_PENCIL_STATUS = "Second Pencil";
-const BLOCKING_STATUSES = ["Confirmed", "First Pencil", SECOND_PENCIL_STATUS];
+const BLOCKING_STATUSES = ["Confirmed", "First Pencil", SECOND_PENCIL_STATUS, "Third Pencil"];
 const doesBlockBooking = (b) =>
   BLOCKING_STATUSES.includes((b.status || "").trim());
 const isVehicleBlockingStatus = (status) => {
@@ -2736,7 +2738,7 @@ export default function EditBookingPage() {
       systemDialogs.showSystemNotification(
         `One or more selected vehicles already have a booking that conflicts with the selected vehicle status on the selected date(s):\n\n${vehicleConflicts.join(
           "\n"
-        )}\n\nUse Second Pencil where the vehicle is already Confirmed or First Pencil. Vehicles already on Second Pencil cannot be booked again for those date(s).`
+        )}\n\nUse Second Pencil behind Confirmed or First Pencil, or Third Pencil behind Second Pencil. Two holds at the same pencil level cannot share a vehicle on those date(s).`
       );
       return false;
     }
@@ -3121,6 +3123,14 @@ export default function EditBookingPage() {
 
     try {
       await updateDoc(doc(db, "bookings", bookingId), tenantPayload(dataAccessState, payload));
+
+      sendBookingNotification({
+        user: authAccess.realUser || authAccess.user,
+        bookingId,
+        event: "updated",
+      }).catch((notificationError) => {
+        console.warn("Booking change notification was not created:", notificationError);
+      });
 
       // Save contacts back into contacts collection (merge)
       for (const c of additionalContactsToSave) {
@@ -4695,9 +4705,9 @@ export default function EditBookingPage() {
                                 }}
                                 title={
                                   disabled
-                                    ? status === SECOND_PENCIL_STATUS
-                                      ? "Vehicle already has a Second Pencil booking on overlapping date(s)"
-                                      : `Vehicle is already ${blockedStatus || "booked"} on overlapping date(s). Use Second Pencil to add a softer hold.`
+                                    ? [SECOND_PENCIL_STATUS, "Third Pencil"].includes(status)
+                                      ? `Vehicle already has a ${status} booking on overlapping date(s)`
+                                      : `Vehicle is already ${blockedStatus || "booked"} on overlapping date(s). Use Second Pencil or Third Pencil to add a lower-priority hold.`
                                     : [
                                         canAddAsSecondPencil
                                           ? `Already ${priorityStatuses.join(" / ")} on the selected date(s). Selecting it will add it as Second Pencil.`

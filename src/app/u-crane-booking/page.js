@@ -630,6 +630,7 @@ export default function CreateBookingPage() {
                   <option value="Confirmed">Confirmed</option>
                   <option value="First Pencil">First Pencil</option>
                   <option value="Second Pencil">Second Pencil</option>
+                  <option value="Third Pencil">Third Pencil</option>
                   <option value="Enquiry">Enquiry</option>
                 </select>
 

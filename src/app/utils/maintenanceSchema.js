@@ -92,9 +92,10 @@ const OUT_OF_USE_STATUS_VALUES = new Set([
 
 export const ACTIVE_VEHICLE_STATUS = "Active";
 export const VOR_VEHICLE_STATUS = "VOR";
+export const ARCHIVE_VEHICLE_STATUS = "Archive";
 
 export const isSelectableVehicleOperatingStatus = (value) =>
-  [ACTIVE_VEHICLE_STATUS, VOR_VEHICLE_STATUS].includes(String(value || "").trim());
+  [ACTIVE_VEHICLE_STATUS, VOR_VEHICLE_STATUS, ARCHIVE_VEHICLE_STATUS].includes(String(value || "").trim());
 
 export const normalizeVehicleOperatingStatus = (valueOrAsset = {}) => {
   const values =
@@ -107,6 +108,9 @@ export const normalizeVehicleOperatingStatus = (valueOrAsset = {}) => {
           valueOrAsset.status,
         ]
       : [valueOrAsset];
+  if (values.some((value) => ["archive", "archived"].includes(String(value || "").trim().toLowerCase()))) {
+    return ARCHIVE_VEHICLE_STATUS;
+  }
   return values.some((value) =>
     OUT_OF_USE_STATUS_VALUES.has(String(value || "").trim().toLowerCase())
   )

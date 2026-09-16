@@ -18,6 +18,7 @@ export const FIXED_JOB_STATUS_STYLES = Object.freeze({
   Confirmed: { bg: "var(--job-status-confirmed)", text: "var(--job-status-text-dark)", border: "var(--job-status-border)" },
   "First Pencil": { bg: "var(--job-status-first-pencil)", text: "var(--job-status-text-dark)", border: "var(--job-status-border)" },
   "Second Pencil": { bg: "var(--job-status-second-pencil)", text: "var(--job-status-text-light)", border: "var(--job-status-border)" },
+  "Third Pencil": { bg: "var(--job-status-third-pencil)", text: "var(--job-status-text-light)", border: "var(--job-status-border)" },
   "Action Required": { bg: "var(--job-status-action-required)", text: "var(--job-status-text-dark)", border: "var(--job-status-border)" },
   Complete: { bg: "var(--job-status-complete)", text: "var(--job-status-text-dark)", border: "var(--job-status-border)" },
   DNH: { bg: "var(--job-status-dnh)", text: "var(--job-status-text-dark)", border: "var(--job-status-border)" },
@@ -134,7 +135,7 @@ export function getSemanticStatusTone(value = "") {
     if (["Second Pencil"].includes(fixed)) return "red";
     if (["Action Required", "Maintenance"].includes(fixed)) return "orange";
     if (["Confirmed", "Complete", "Booked"].includes(fixed)) return "green";
-    if (["First Pencil", "Bickers", "Stunt", "Note", "Requested", "Enquiry"].includes(fixed)) return "blue";
+    if (["First Pencil", "Third Pencil", "Bickers", "Stunt", "Note", "Requested", "Enquiry"].includes(fixed)) return "blue";
     return "grey";
   }
   if (EXACT_STATUS_TONES[normalized]) return EXACT_STATUS_TONES[normalized];

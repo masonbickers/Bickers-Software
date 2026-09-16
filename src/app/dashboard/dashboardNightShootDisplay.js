@@ -7,6 +7,7 @@ const NIGHT_SHOOT_DISPLAY_STATUSES = new Set([
   "confirmed",
   "first pencil",
   "second pencil",
+  "third pencil",
   "action required",
   "dnh",
 ]);

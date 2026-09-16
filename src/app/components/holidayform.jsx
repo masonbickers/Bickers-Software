@@ -22,6 +22,7 @@ import { Check } from "lucide-react";
 import { Button, Modal } from "@/app/components/ui";
 import { UI_TOKENS } from "@/app/utils/uiTokens";
 import { isCurrentEmployeeRecord } from "@/app/utils/employeeRecordVisibility";
+import { sendRecordNotification } from "@/app/utils/recordNotificationClient";
 
 export default function HolidayForm({ onClose, onSaved, defaultDate = "" }) {
   const router = useRouter();
@@ -845,7 +846,12 @@ export default function HolidayForm({ onClose, onSaved, defaultDate = "" }) {
         createdAt: serverTimestamp(),
       };
 
-      await addDoc(collection(db, "holidays"), tenantPayload(dataAccessState, payload));
+      const holidayRef = await addDoc(collection(db, "holidays"), tenantPayload(dataAccessState, payload));
+      sendRecordNotification({
+        user: auth.currentUser,
+        event: "holiday-requested",
+        recordId: holidayRef.id,
+      }).catch((error) => console.warn("Holiday notification failed:", error));
 
       // refresh local cache so immediate subsequent bookings block correctly
       try {

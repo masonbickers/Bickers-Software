@@ -51,6 +51,7 @@ import {
   normalisePayAdviceRates,
   normalisePayAdviceRowOverride,
 } from "@/app/utils/timesheetPayAdvice";
+import { sendRecordNotification } from "@/app/utils/recordNotificationClient";
 
 const ADMIN_EMAILS = [
   "mason@bickers.co.uk",
@@ -1966,6 +1967,11 @@ export default function TimesheetDetailPage() {
         status: "approved",
         approvedAt: serverTimestamp(),
       }));
+      sendRecordNotification({
+        user: authState.user,
+        event: "timesheet-approved",
+        recordId: timesheet.id,
+      }).catch((error) => console.warn("Timesheet approval notification failed:", error));
 
       setTimesheet((prev) =>
         prev
@@ -2028,7 +2034,7 @@ export default function TimesheetDetailPage() {
 
     setQuerySubmitting(true);
     try {
-      await addDoc(collection(db, "timesheetQueries"), tenantPayload(dataAccessState, {
+      const queryRef = await addDoc(collection(db, "timesheetQueries"), tenantPayload(dataAccessState, {
         timesheetId: timesheet.id,
         employeeName: timesheet.employeeName || "",
         employeeCode: timesheet.employeeCode || "",
@@ -2041,6 +2047,12 @@ export default function TimesheetDetailPage() {
         createdAt: serverTimestamp(),
         createdByRole: "manager",
       }));
+      sendRecordNotification({
+        user: authState.user,
+        event: "timesheet-query",
+        recordId: timesheet.id,
+        eventId: queryRef.id,
+      }).catch((error) => console.warn("Timesheet query notification failed:", error));
 
       const rows = await loadTimesheetQueries(timesheet, dataAccessState);
       setQueries(rows);
