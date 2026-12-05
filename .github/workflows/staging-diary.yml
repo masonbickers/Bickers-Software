@@ -1,0 +1,73 @@
+name: Release staging and verify Work Diary
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: READY deployment in the dedicated staging project
+        required: true
+        type: string
+      operation:
+        description: Promote and verify, or verify the already serving staging deployment
+        required: true
+        default: promote
+        type: choice
+        options:
+          - promote
+          - verify
+      current_staging_deployment:
+        description: Current stable staging deployment ID, required for promotion
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-bickers-staging-release
+  cancel-in-progress: false
+
+jobs:
+  staging-diary:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --global vercel@59.3.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/stagingDiaryTarget.test.mjs
+      - name: Assign staged deployment and run signed-in acceptance
+        env:
+          STAGING_DIARY_OPERATION: ${{ inputs.operation }}
+          STAGING_DIARY_DEPLOYMENT: ${{ inputs.deployment_id }}
+          STAGING_DIARY_BASELINE: ${{ inputs.current_staging_deployment }}
+          STAGING_DIARY_VERCEL_TOKEN: ${{ secrets.STAGING_DIARY_VERCEL_TOKEN }}
+          STAGING_DIARY_VERCEL_BYPASS: ${{ secrets.STAGING_DIARY_VERCEL_BYPASS }}
+          STAGING_DIARY_WEB_EMAIL: ${{ secrets.STAGING_DIARY_WEB_EMAIL }}
+          STAGING_DIARY_WEB_PASSWORD: ${{ secrets.STAGING_DIARY_WEB_PASSWORD }}
+          STAGING_DIARY_FIREBASE_API_KEY: ${{ secrets.STAGING_DIARY_FIREBASE_API_KEY }}
+          STAGING_DIARY_ADMIN_EMAIL: ${{ secrets.STAGING_DIARY_ADMIN_EMAIL }}
+          STAGING_DIARY_ADMIN_PASSWORD: ${{ secrets.STAGING_DIARY_ADMIN_PASSWORD }}
+          STAGING_DIARY_RESTRICTED_EMAIL: ${{ secrets.STAGING_DIARY_RESTRICTED_EMAIL }}
+          STAGING_DIARY_RESTRICTED_PASSWORD: ${{ secrets.STAGING_DIARY_RESTRICTED_PASSWORD }}
+        run: |
+          case "$STAGING_DIARY_OPERATION" in
+            promote) node scripts/staging-diary/run.mjs --promote "$STAGING_DIARY_DEPLOYMENT" "$STAGING_DIARY_BASELINE" ;;
+            verify) node scripts/staging-diary/run.mjs --verify "$STAGING_DIARY_DEPLOYMENT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Save deployment result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-diary-result
+          path: test-results/staging-diary/deployment-result.json
+          if-no-files-found: ignore
+          retention-days: 7
